@@ -1,0 +1,192 @@
+const STORAGE_KEY = "inventory-app-v1";
+
+const state = {
+  operator: "",
+  procedure: "",
+  items: [],
+  history: [],
+};
+
+const currentOperator = document.getElementById("currentOperator");
+const procedure = document.getElementById("procedure");
+const saveProcedureBtn = document.getElementById("saveProcedureBtn");
+const itemForm = document.getElementById("itemForm");
+const itemSelect = document.getElementById("itemSelect");
+const transactionForm = document.getElementById("transactionForm");
+const itemTableBody = document.getElementById("itemTableBody");
+const historyTableBody = document.getElementById("historyTableBody");
+const txType = document.getElementById("txType");
+const txAmount = document.getElementById("txAmount");
+const txNote = document.getElementById("txNote");
+
+const operatorDialog = document.getElementById("operatorDialog");
+const operatorForm = document.getElementById("operatorForm");
+const operatorInput = document.getElementById("operatorInput");
+const changeOperatorBtn = document.getElementById("changeOperatorBtn");
+const cancelOperatorBtn = document.getElementById("cancelOperatorBtn");
+
+function persist() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function load() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return;
+
+  const parsed = JSON.parse(raw);
+  state.operator = parsed.operator || "";
+  state.procedure = parsed.procedure || "";
+  state.items = Array.isArray(parsed.items) ? parsed.items : [];
+  state.history = Array.isArray(parsed.history) ? parsed.history : [];
+}
+
+function addHistory(content) {
+  state.history.unshift({
+    time: new Date().toLocaleString("ja-JP"),
+    operator: state.operator,
+    content,
+  });
+
+  if (state.history.length > 500) {
+    state.history.length = 500;
+  }
+}
+
+function render() {
+  currentOperator.textContent = state.operator || "未設定";
+  procedure.value = state.procedure;
+
+  itemSelect.innerHTML = "";
+  for (const item of state.items) {
+    const option = document.createElement("option");
+    option.value = item.id;
+    option.textContent = `${item.name}（棚:${item.shelf} / 在庫:${item.count}）`;
+    itemSelect.appendChild(option);
+  }
+
+  itemTableBody.innerHTML = "";
+  for (const item of state.items) {
+    const row = document.createElement("tr");
+    row.innerHTML = `<td>${item.name}</td><td>${item.maker || "-"}</td><td>${item.shelf}</td><td>${item.count}</td><td>${item.memo || "-"}</td>`;
+    itemTableBody.appendChild(row);
+  }
+
+  historyTableBody.innerHTML = "";
+  for (const record of state.history) {
+    const row = document.createElement("tr");
+    row.innerHTML = `<td>${record.time}</td><td>${record.operator}</td><td>${record.content}</td>`;
+    historyTableBody.appendChild(row);
+  }
+
+  txAmount.placeholder = txType.value === "count" ? "現在の実数" : "増減の数量";
+}
+
+function requireOperator() {
+  if (!state.operator) {
+    operatorInput.value = "";
+    operatorDialog.showModal();
+    return false;
+  }
+  return true;
+}
+
+function setupEvents() {
+  saveProcedureBtn.addEventListener("click", () => {
+    if (!requireOperator()) return;
+
+    state.procedure = procedure.value.trim();
+    addHistory("棚卸し手順を更新");
+    persist();
+    render();
+  });
+
+  itemForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!requireOperator()) return;
+
+    const formData = new FormData(itemForm);
+    const name = String(formData.get("name") || "").trim();
+    const maker = String(formData.get("maker") || "").trim();
+    const shelf = String(formData.get("shelf") || "").trim();
+    const count = Number(formData.get("count") || 0);
+    const memo = String(formData.get("memo") || "").trim();
+
+    const item = {
+      id: crypto.randomUUID(),
+      name,
+      maker,
+      shelf,
+      count,
+      memo,
+    };
+
+    state.items.push(item);
+    addHistory(`品目登録: ${name} / メーカー:${maker || "-"} / 棚:${shelf} / 初期数:${count}`);
+    persist();
+    render();
+    itemForm.reset();
+  });
+
+  transactionForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!requireOperator()) return;
+
+    const item = state.items.find((entry) => entry.id === itemSelect.value);
+    if (!item) return;
+
+    const amount = Number(txAmount.value);
+    if (!Number.isFinite(amount) || amount < 0) return;
+
+    const type = txType.value;
+    const note = txNote.value.trim();
+
+    let message = "";
+    if (type === "add") {
+      item.count += amount;
+      message = `入庫: ${item.name} +${amount}`;
+    } else if (type === "remove") {
+      item.count = Math.max(0, item.count - amount);
+      message = `出庫: ${item.name} -${amount}`;
+    } else {
+      item.count = amount;
+      message = `棚卸し: ${item.name} を ${amount} に更新`;
+    }
+
+    if (note) message += ` / メモ: ${note}`;
+
+    addHistory(message);
+    persist();
+    render();
+    transactionForm.reset();
+  });
+
+  txType.addEventListener("change", () => render());
+
+  changeOperatorBtn.addEventListener("click", () => {
+    operatorInput.value = state.operator;
+    operatorDialog.showModal();
+  });
+
+  operatorForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = operatorInput.value.trim();
+    if (!name) return;
+
+    state.operator = name;
+    persist();
+    render();
+    operatorDialog.close();
+  });
+
+  cancelOperatorBtn.addEventListener("click", () => {
+    operatorDialog.close();
+  });
+}
+
+load();
+setupEvents();
+render();
+
+if (!state.operator) {
+  operatorDialog.showModal();
+}
