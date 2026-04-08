@@ -25,6 +25,19 @@ const operatorInput = document.getElementById("operatorInput");
 const changeOperatorBtn = document.getElementById("changeOperatorBtn");
 const cancelOperatorBtn = document.getElementById("cancelOperatorBtn");
 
+const tabs = document.querySelectorAll(".tab");
+const pages = document.querySelectorAll(".page");
+
+function activateTab(tabName) {
+  for (const tab of tabs) {
+    tab.classList.toggle("active", tab.dataset.tab === tabName);
+  }
+
+  for (const page of pages) {
+    page.classList.toggle("active", page.dataset.page === tabName);
+  }
+}
+
 function persist() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
@@ -91,6 +104,12 @@ function requireOperator() {
 }
 
 function setupEvents() {
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => {
+      activateTab(tab.dataset.tab);
+    });
+  }
+
   saveProcedureBtn.addEventListener("click", () => {
     if (!requireOperator()) return;
 
@@ -185,6 +204,7 @@ function setupEvents() {
 
 load();
 setupEvents();
+activateTab("stock");
 render();
 
 if (!state.operator) {

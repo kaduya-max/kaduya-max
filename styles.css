@@ -28,6 +28,32 @@ main {
   gap: 16px;
 }
 
+.tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tab {
+  margin-top: 0;
+  background: #e5e7eb;
+  color: #111827;
+}
+
+.tab.active {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.page {
+  display: none;
+  gap: 16px;
+}
+
+.page.active {
+  display: grid;
+}
+
 .card {
   background: white;
   border-radius: 10px;
