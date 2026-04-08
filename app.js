@@ -24,6 +24,9 @@ const operatorForm = document.getElementById("operatorForm");
 const operatorInput = document.getElementById("operatorInput");
 const changeOperatorBtn = document.getElementById("changeOperatorBtn");
 const cancelOperatorBtn = document.getElementById("cancelOperatorBtn");
+const m1AlertDialog = document.getElementById("m1AlertDialog");
+const m1AlertMessage = document.getElementById("m1AlertMessage");
+const closeM1AlertBtn = document.getElementById("closeM1AlertBtn");
 
 const tabs = document.querySelectorAll(".tab");
 const pages = document.querySelectorAll(".page");
@@ -49,7 +52,13 @@ function load() {
   const parsed = JSON.parse(raw);
   state.operator = parsed.operator || "";
   state.procedure = parsed.procedure || "";
-  state.items = Array.isArray(parsed.items) ? parsed.items : [];
+  state.items = Array.isArray(parsed.items)
+    ? parsed.items.map((item) => ({
+        ...item,
+        minimum: Math.max(0, Number(item.minimum) || 0),
+        count: Math.max(0, Number(item.count) || 0),
+      }))
+    : [];
   state.history = Array.isArray(parsed.history) ? parsed.history : [];
 }
 
@@ -80,7 +89,11 @@ function render() {
   itemTableBody.innerHTML = "";
   for (const item of state.items) {
     const row = document.createElement("tr");
-    row.innerHTML = `<td>${item.name}</td><td>${item.maker || "-"}</td><td>${item.shelf}</td><td>${item.count}</td><td>${item.memo || "-"}</td>`;
+    const isLow = item.count <= item.minimum;
+    if (isLow) {
+      row.classList.add("low-stock");
+    }
+    row.innerHTML = `<td>${item.name}</td><td>${item.maker || "-"}</td><td>${item.shelf}</td><td>${item.count}</td><td>${item.minimum}</td><td>${item.memo || "-"}</td>`;
     itemTableBody.appendChild(row);
   }
 
@@ -101,6 +114,13 @@ function requireOperator() {
     return false;
   }
   return true;
+}
+
+function showM1Alert(item) {
+  m1AlertMessage.textContent = `${item.name} の在庫が最低数(${item.minimum})以下です。M1に報告してください。`;
+  if (!m1AlertDialog.open) {
+    m1AlertDialog.showModal();
+  }
 }
 
 function setupEvents() {
@@ -128,6 +148,7 @@ function setupEvents() {
     const maker = String(formData.get("maker") || "").trim();
     const shelf = String(formData.get("shelf") || "").trim();
     const count = Number(formData.get("count") || 0);
+    const minimum = Number(formData.get("minimum") || 0);
     const memo = String(formData.get("memo") || "").trim();
 
     const item = {
@@ -135,15 +156,20 @@ function setupEvents() {
       name,
       maker,
       shelf,
-      count,
+      count: Math.max(0, count),
+      minimum: Math.max(0, minimum),
       memo,
     };
 
     state.items.push(item);
-    addHistory(`品目登録: ${name} / メーカー:${maker || "-"} / 棚:${shelf} / 初期数:${count}`);
+    addHistory(`品目登録: ${name} / メーカー:${maker || "-"} / 棚:${shelf} / 初期数:${item.count} / 最低数:${item.minimum}`);
     persist();
     render();
     itemForm.reset();
+
+    if (item.count <= item.minimum) {
+      showM1Alert(item);
+    }
   });
 
   transactionForm.addEventListener("submit", (event) => {
@@ -177,6 +203,10 @@ function setupEvents() {
     persist();
     render();
     transactionForm.reset();
+
+    if (item.count <= item.minimum) {
+      showM1Alert(item);
+    }
   });
 
   txType.addEventListener("change", () => render());
@@ -199,6 +229,14 @@ function setupEvents() {
 
   cancelOperatorBtn.addEventListener("click", () => {
     operatorDialog.close();
+  });
+
+  m1AlertDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+  });
+
+  closeM1AlertBtn.addEventListener("click", () => {
+    m1AlertDialog.close();
   });
 }
 

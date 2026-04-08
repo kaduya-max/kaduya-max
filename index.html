@@ -53,6 +53,7 @@
                 <th>メーカー</th>
                 <th>棚番号</th>
                 <th>カウント</th>
+                <th>最低数</th>
                 <th>メモ</th>
               </tr>
             </thead>
@@ -77,6 +78,7 @@
               <label>メーカー<input name="maker" /></label>
               <label>棚番号<input name="shelf" placeholder="例: A2, C4" required /></label>
               <label>初期カウント<input name="count" type="number" min="0" value="0" required /></label>
+              <label>最低数<input name="minimum" type="number" min="0" value="0" required /></label>
             </div>
             <label>品目メモ<textarea name="memo" rows="3" placeholder="サイズ、保管条件、注意点など"></textarea></label>
             <button type="submit">品目を登録</button>
@@ -110,6 +112,16 @@
           <button value="cancel" type="button" id="cancelOperatorBtn">キャンセル</button>
           <button value="default" type="submit">保存</button>
         </menu>
+      </form>
+    </dialog>
+
+    <dialog id="m1AlertDialog">
+      <form method="dialog">
+        <div class="alert-header">
+          <h2>在庫警告</h2>
+          <button type="button" id="closeM1AlertBtn" class="close-btn" aria-label="閉じる">×</button>
+        </div>
+        <p id="m1AlertMessage">M1に報告してください。</p>
       </form>
     </dialog>
 

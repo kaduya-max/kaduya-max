@@ -140,3 +140,31 @@ dialog {
   padding: 16px;
   width: min(420px, 92vw);
 }
+
+.low-stock td {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.alert-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.close-btn {
+  margin: 0;
+  background: transparent;
+  color: #111827;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.close-btn:hover {
+  background: #e5e7eb;
+}
